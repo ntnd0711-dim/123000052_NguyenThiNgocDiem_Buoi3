@@ -1,15 +1,6 @@
 """
 BÀI TẬP: Morphology & Sentiment tiếng Việt với underthesea
 ===========================================================
-Sinh viên cần hoàn thành các phần đánh dấu TODO bên dưới.
-
-Yêu cầu:
-  1) Dùng underthesea.word_tokenize thay cho simple_tokenize (split đơn giản).
-  2) Dùng underthesea.sentiment thay cho rule-based sentiment.
-  3) So sánh kết quả giữa 2 cách (rule-based vs underthesea).
-
-Cài đặt: pip install underthesea streamlit
-Chạy:    streamlit run app_3_todo.py
 """
 
 import re
@@ -18,7 +9,7 @@ from collections import Counter
 import streamlit as st
 
 # TODO 1: Import word_tokenize và sentiment từ thư viện underthesea
-# from underthesea import ...
+from underthesea import word_tokenize, sentiment
 
 
 # ========= CẤU HÌNH TỪ VỰNG MẪU =========
@@ -67,18 +58,10 @@ def simple_tokenize(text: str):
 def underthesea_tokenize(text: str):
     """
     TODO 2: Dùng word_tokenize từ underthesea để tách từ tiếng Việt.
-
-    Gợi ý:
-      - word_tokenize(text) trả về list các token, ví dụ: ['màn_hình', 'đẹp', 'quá']
-      - word_tokenize(text, format="text") trả về chuỗi: 'màn_hình đẹp quá'
-
-    Yêu cầu: Trả về tuple (tokens_list, tokens_text)
-      - tokens_list: list token (dạng list)
-      - tokens_text: chuỗi token (dạng format="text")
     """
     # ---- VIẾT CODE TẠI ĐÂY ----
-    tokens_list = []       # thay bằng word_tokenize(text)
-    tokens_text = ""       # thay bằng word_tokenize(text, format="text")
+    tokens_list = word_tokenize(text)
+    tokens_text = word_tokenize(text, format="text")
     # ----------------------------
     return tokens_list, tokens_text
 
@@ -86,17 +69,15 @@ def underthesea_tokenize(text: str):
 def safe_sentiment(text: str) -> str:
     """
     TODO 3: Gọi underthesea.sentiment(text) để lấy nhãn cảm xúc.
-
-    Gợi ý:
-      - sentiment(text) có thể trả về 'positive', 'negative', 'neutral'
-        hoặc list/tuple tuỳ phiên bản.
-      - Cần xử lý trường hợp trả về list/tuple: lấy phần tử đầu tiên.
-      - Bọc trong try/except để tránh crash nếu chưa cài model.
-
-    Yêu cầu: Trả về string nhãn sentiment, ví dụ: 'positive', 'negative'.
     """
     # ---- VIẾT CODE TẠI ĐÂY ----
-    return "chưa hoàn thành TODO 3"
+    try:
+        result = sentiment(text)
+        if isinstance(result, (list, tuple)):
+            return str(result[0]).lower()
+        return str(result).lower()
+    except Exception:
+        return "neutral"
     # ----------------------------
 
 
@@ -145,6 +126,63 @@ st.set_page_config(
     layout="wide",
 )
 
+# --- Giao diện: chèn CSS nâng cao (font, spacing, textarea, metric, responsive) ---
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+    :root { --bg:#ffffff; --muted:#6b7280; --primary:#0b5fff; --card-shadow: 0 10px 30px rgba(11,18,32,0.06); }
+
+    body, .stApp, .block-container, .stMarkdown, .markdown-text-container {
+        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+        color: #000000 !important;
+        background-color: var(--bg) !important;
+        font-size: 16px !important;
+        line-height: 1.5 !important;
+    }
+
+    .block-container {
+        background: var(--bg) !important;
+        padding: 1.2rem !important;
+        border-radius: 12px !important;
+        box-shadow: var(--card-shadow) !important;
+    }
+
+    h1, h2, h3, h4 { color: #0b1220 !important; font-weight: 700 !important; }
+
+    .stButton>button {
+        background-color: var(--primary) !important;
+        color: #fff !important;
+        border-radius: 10px !important;
+        padding: 8px 14px !important;
+        box-shadow: none !important;
+        border: none !important;
+    }
+
+    textarea, .stTextArea textarea {
+        min-height: 160px !important;
+        font-size: 15px !important;
+        color: #000 !important;
+        background: #fff !important;
+        border: 1px solid #e6e9ef !important;
+        border-radius: 8px !important;
+        padding: 10px !important;
+    }
+
+    .stCode, pre, code { background: #f6f8fa !important; color: #000 !important; border-radius: 8px !important; padding: 0.6rem !important; }
+
+    /* Metric / captions */
+    .stMetric, .stMetric .value { color: #0b1220 !important; }
+    .stCaption, .st-expanderHeader { color: var(--muted) !important; }
+
+    @media (max-width: 768px) { .block-container { padding: 0.8rem !important; } }
+
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 st.title("🧬 BÀI TẬP — Morphology & Sentiment tiếng Việt")
 
 st.markdown(
@@ -180,7 +218,7 @@ with col_left:
     analyze_btn = st.button("Phân tích Morphology & Sentiment")
 
 with col_right:
-    st.subheader("Kết quả")
+    st.subheader("Kết quả phân tích")
 
     if not text.strip():
         st.info("Hãy nhập một đoạn văn rồi bấm **Phân tích**.")
@@ -192,53 +230,45 @@ with col_right:
         # ============================================================
         st.markdown("### 1️⃣ Tokenization — So sánh 2 cách")
 
-        # --- Cách 1: split đơn giản (đã có sẵn) ---
+        # --- Cách 1: split đơn giản ---
         tokens_simple = simple_tokenize(norm_text)
         st.markdown("**Cách 1 — split() đơn giản:**")
         st.code(" | ".join(tokens_simple))
 
-        # --- Cách 2: underthesea word_tokenize ---
+        # --- Cách 2: underthesea ---
         st.markdown("**Cách 2 — underthesea `word_tokenize`:**")
-
-        # TODO 4a: Gọi underthesea_tokenize(text) và hiển thị kết quả.
-        #
-        # Gợi ý:
-        #   tokens_list, tokens_text = underthesea_tokenize(text)
-        #   st.code(" | ".join(tokens_list))
-        #   st.write("Dạng text:", tokens_text)
-        #
-        # ---- VIẾT CODE TẠI ĐÂY ----
-        st.warning("⚠️ Chưa hoàn thành TODO 4a — Hiển thị kết quả underthesea tokenize")
-        tokens_ut = tokens_simple  # tạm dùng simple, thay bằng tokens_list từ underthesea
-        # ----------------------------
+        tokens_list, tokens_text = underthesea_tokenize(text)
+        st.code(" | ".join(tokens_list))
+        st.caption(f"Dạng text: `{tokens_text}`")
 
         # ============================================================
-        # PHẦN B — Tiền tố Hán-Việt (dùng token từ underthesea)
+        # PHẦN B — Tiền tố
         # ============================================================
         st.markdown("### 2️⃣ Yếu tố Hán‑Việt dạng 'tiền tố nghĩa'")
-        prefix_counts = detect_prefixes(tokens_ut, PREFIX_MEANINGS)
+        prefix_counts = detect_prefixes(tokens_list, PREFIX_MEANINGS)
         if prefix_counts:
             for pref, c in prefix_counts.items():
                 meaning = PREFIX_MEANINGS.get(pref, "")
                 st.write(f"- `{pref}`: **{c}** lần – nghĩa: *{meaning}*")
         else:
-            st.write("_Chưa thấy tiền tố mẫu. Thử thêm từ như `bất_cẩn`, `phi_lý`, `siêu_rẻ`._")
+            st.write("_Chưa thấy tiền tố mẫu._")
 
         # ============================================================
-        # PHẦN C — Sentiment: so sánh rule-based vs underthesea
+        # PHẦN C — Sentiment: So sánh 2 phương pháp (theo kiểu ảnh)
         # ============================================================
-        st.markdown("### 3️⃣ Sentiment — So sánh 2 cách")
+        st.markdown("### 3️⃣ Sentiment — So sánh 2 phương pháp")
 
-        # --- Cách 1: Rule-based (đã có sẵn) — từng bước ---
-        st.markdown("#### 🔧 Cách 1 — Rule-based (từng bước)")
+        # ====================== PHƯƠNG PHÁP 1: RULE-BASED ======================
+        st.markdown("#### 🔸 **Phương pháp 1: Rule-based (Tự xây dựng)**")
 
+        # Giữ nguyên toàn bộ 5 bước chi tiết của Rule-based như code gốc
         pos_counts = detect_phrases(norm_text, POSITIVE_PHRASES)
         neg_counts = detect_phrases(norm_text, NEGATIVE_PHRASES)
         pos_total = sum(pos_counts.values())
         neg_total = sum(neg_counts.values())
         total_phrases = pos_total + neg_total
 
-        # Bước 1: Liệt kê cụm
+        # Bước 1
         st.markdown("##### Bước 1 — Phát hiện cụm cảm xúc")
         col_pos, col_neg = st.columns(2)
         with col_pos:
@@ -256,14 +286,13 @@ with col_right:
             else:
                 st.write("_Không tìm thấy_")
 
-        # Bước 2: Thống kê
+        # Bước 2, 3, 4, 5 giữ nguyên
         st.markdown("##### Bước 2 — Thống kê số lượng")
         stat_col1, stat_col2, stat_col3 = st.columns(3)
         stat_col1.metric("Σ Tích cực (P)", pos_total)
         stat_col2.metric("Σ Tiêu cực (N)", neg_total)
         stat_col3.metric("Tổng cụm", total_phrases)
 
-        # Bước 3: Tính score
         st.markdown("##### Bước 3 — Tính Sentiment Score")
         if total_phrases > 0:
             score = (pos_total - neg_total) / total_phrases
@@ -272,60 +301,46 @@ with col_right:
                 rf"\frac{{{pos_total} - {neg_total}}}{{{pos_total} + {neg_total}}} = "
                 rf"{score:+.2f}"
             )
-            st.caption("Score ∈ [−1, +1]. Gần +1 → tích cực, gần −1 → tiêu cực.")
         else:
             score = 0.0
-            st.latex(r"\text{Score} = 0 \quad (\text{không phát hiện cụm nào})")
+            st.latex(r"\text{Score} = 0")
 
-        # Bước 4: Quy tắc
         st.markdown("##### Bước 4 — Quy tắc phân loại")
-        st.markdown(
-            r"""
+        st.markdown(r"""
 | Điều kiện | Nhãn |
 |---|---|
 | $P = 0$ và $N = 0$ | KHÔNG RÕ / TRUNG TÍNH |
-| $P > N$ (Score > 0) | TÍCH CỰC |
-| $N > P$ (Score < 0) | TIÊU CỰC |
-| $P = N$ (Score = 0) | TRUNG TÍNH / LẪN LỘN |
-"""
-        )
+| $P > N$ | TÍCH CỰC |
+| $N > P$ | TIÊU CỰC |
+| $P = N$ | TRUNG TÍNH / LẪN LỘN |
+""")
 
-        # Bước 5: Kết luận rule-based
         label = overall_sentiment(pos_total, neg_total)
         st.markdown("##### Bước 5 — Kết luận Rule-based")
         if "TÍCH CỰC" in label:
-            st.success(f"➡️ P ({pos_total}) > N ({neg_total})  →  **{label}**  (Score = {score:+.2f})")
+            st.success(f"**{label}** (P: {pos_total} - N: {neg_total})")
         elif "TIÊU CỰC" in label:
-            st.error(f"➡️ N ({neg_total}) > P ({pos_total})  →  **{label}**  (Score = {score:+.2f})")
+            st.error(f"**{label}** (P: {pos_total} - N: {neg_total})")
         else:
-            st.warning(f"➡️ P ({pos_total}) = N ({neg_total})  →  **{label}**  (Score = {score:+.2f})")
+            st.warning(f"**{label}** (P: {pos_total} - N: {neg_total})")
 
-        # --- Cách 2: underthesea sentiment ---
+        # ====================== PHƯƠNG PHÁP 2: UNDERTHESEA ======================
         st.markdown("---")
-        st.markdown("#### 🤖 Cách 2 — underthesea `sentiment()`")
+        st.markdown("#### 🔹 **Phương pháp 2: Underthesea (Thư viện chuyên dụng)**")
 
-        # TODO 4b: Gọi safe_sentiment(text) và hiển thị kết quả.
-        #
-        # Gợi ý:
-        #   senti_label = safe_sentiment(text)
-        #   st.info(f"**Nhãn underthesea:** `{senti_label}`")
-        #
-        # ---- VIẾT CODE TẠI ĐÂY ----
-        st.warning("⚠️ Chưa hoàn thành TODO 4b — Hiển thị kết quả underthesea sentiment")
-        # ----------------------------
+        # Tokenization của underthesea (đã hiển thị ở trên, nhưng có thể nhắc lại nếu cần)
+        st.markdown("**Tokenization (underthesea word_tokenize):**")
+        st.code(" | ".join(tokens_list))
 
-        # --- So sánh 2 cách ---
+        # Sentiment của underthesea
+        senti_label = safe_sentiment(text)
+        st.markdown("**Kết quả Sentiment từ underthesea**")
+        st.metric("Nhãn cảm xúc", senti_label.upper())
+
+        # ====================== SO SÁNH ======================
         st.markdown("---")
-        st.markdown("#### 🔍 So sánh 2 phương pháp")
-        st.markdown(
-            """
-| Tiêu chí | Rule-based | underthesea |
-|---|---|---|
-| Cách hoạt động | Đếm cụm từ trong danh sách cố định | Model NLP đã huấn luyện |
-| Ưu điểm | Đơn giản, dễ hiểu, minh bạch | Chính xác hơn, xử lý ngữ cảnh |
-| Nhược điểm | Bỏ sót nhiều, phụ thuộc danh sách | Cần cài model, khó giải thích |
-"""
-        )
+        st.markdown("#### 📊 So sánh hai phương pháp")
+        st.info(f"**Rule-based**: {label}  |  **Underthesea**: **{senti_label.upper()}**")
 
     else:
-        st.info("Nhập văn bản và bấm **Phân tích** để bắt đầu demo.")
+        st.info("Nhập văn bản và bấm **Phân tích** để xem kết quả.")
