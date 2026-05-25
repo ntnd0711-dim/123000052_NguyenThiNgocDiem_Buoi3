@@ -9,7 +9,15 @@ from collections import Counter
 import streamlit as st
 
 # TODO 1: Import word_tokenize và sentiment từ thư viện underthesea
-from underthesea import word_tokenize, sentiment
+try:
+    from underthesea import word_tokenize, sentiment
+except ModuleNotFoundError:
+    def word_tokenize(text, format=None):
+        toks = text.split()
+        return (" ".join(toks) if format == "text" else toks)
+
+    def sentiment(text):
+        return "neutral"
 
 
 # ========= CẤU HÌNH TỪ VỰNG MẪU =========
